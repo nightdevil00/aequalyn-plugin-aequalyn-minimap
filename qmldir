@@ -1,0 +1,9 @@
+singleton AequalynMinimapHost 1.0 AequalynMinimapHost.qml
+Minimap 1.0 Minimap.qml
+MinimapScreen 1.0 MinimapScreen.qml
+MinimapPanel 1.0 MinimapPanel.qml
+MinimapReserve 1.0 MinimapReserve.qml
+MinimapWidget 1.0 MinimapWidget.qml
+MinimapQuick 1.0 MinimapQuick.qml
+WindowButton 1.0 WindowButton.qml
+AppGlyph 1.0 AppGlyph.qml

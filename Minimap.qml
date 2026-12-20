@@ -7,6 +7,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "."
 import "root:/settings"
 
 Scope {
@@ -14,6 +15,10 @@ Scope {
   property var theme: AequalynDefaultTheme {}
   property bool shown: true
   property bool collapsed: false
+
+  // the bar widget and the quick panel reach the rail through this
+  Component.onCompleted: AequalynMinimapHost.svc = root
+  Component.onDestruction: if (AequalynMinimapHost.svc === root) AequalynMinimapHost.svc = null
 
   IpcHandler {
     target: "aequalyn-minimap"

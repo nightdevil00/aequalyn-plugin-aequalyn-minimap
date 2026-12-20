@@ -14,6 +14,8 @@ them, in niri's order: the Minimap from
 - Right-click a window to close it; hover it to read its title.
 - The chevron collapses the rail to a strip of numbers, with the current workspace's
   windows stacked under it.
+- Its mark on the bar opens a panel to turn the rail on or off and to collapse it
+  (right click the mark shows or hides the rail at once).
 - It hugs its rows, and takes the whole screen height only from twelve workspaces on;
   past that the rows scroll.
 
