@@ -28,7 +28,7 @@ them, in niri's order: the Minimap from
 From the Store (any section's page, "install from a git URL"):
 
 ```
-aequalyn-store install plugin:https://github.com/nightdevil00/aequalyn-minimap
+aequalyn-store install plugin:https://github.com/nightdevil00/aequalyn-plugin-aequalyn-minimap
 ```
 
 Or by hand: copy this folder to `~/.local/share/aequalyn/plugins/aequalyn-minimap/`
