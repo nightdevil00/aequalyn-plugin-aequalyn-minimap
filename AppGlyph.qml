@@ -13,11 +13,32 @@ Item {
   implicitWidth: size
   implicitHeight: size
 
+  function norm(value) {
+    return String(value || "").toLowerCase().replace(/\.desktop$/, "").replace(/[^a-z0-9]+/g, "");
+  }
+
   // reading rev re-runs this when the apps change, so it never goes stale
-  readonly property var entry: { AppEntries.rev; return AppEntries.lookup(root.appId); }
+  readonly property var entry: {
+    AppEntries.rev;
+    const direct = AppEntries.lookup(root.appId);
+    if (direct) return direct;
+    // An AppImage's window says its own name (EpicGamesLauncher) while its entry is
+    // called aequalyn-appimage-epicgameslauncher-x86-64: match them by what they read as.
+    const want = root.norm(root.appId);
+    if (want.length < 3) return null;
+    const apps = AppEntries.apps || [];
+    for (const app of apps) {
+      if (root.norm(app.id).includes(want)
+          || (app.startupClass && root.norm(app.startupClass) === want))
+        return app;
+    }
+    return null;
+  }
   readonly property string iconName: (root.entry && root.entry.icon) ? root.entry.icon : root.appId
-  readonly property string source: root.iconName
-      ? String(Quickshell.iconPath(root.iconName, "") || "") : ""
+  // an entry may give the icon as a file, not a theme name (an AppImage's own picture)
+  readonly property string source: root.iconName === "" ? ""
+      : root.iconName.startsWith("/") ? "file://" + root.iconName
+      : String(Quickshell.iconPath(root.iconName, "") || "")
   readonly property bool missing: source === "" || image.status === Image.Error
 
   IconImage {
