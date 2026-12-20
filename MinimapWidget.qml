@@ -10,6 +10,11 @@ Rectangle {
   // the colour the bar gives it, transparent for its own
   property color ink: "transparent"
   readonly property var svc: AequalynMinimapHost.svc
+  // the rail keeps clear of the bar: it learns where the bar is from here
+  Binding { target: AequalynMinimapHost; property: "barEdge"; value: w.bar.position || "top" }
+  Binding { target: AequalynMinimapHost; property: "barThickness"; value: w.bar.barSize || 0 }
+  Binding { target: AequalynMinimapHost; property: "uiFont"; value: w.bar.font || "sans-serif" }
+  Binding { target: AequalynMinimapHost; property: "monoFont"; value: w.bar.monoFont || "monospace" }
 
   width: bar.vertical ? bar.chipAcross : 28
   height: bar.vertical ? 28 : 24

@@ -6,7 +6,12 @@
   "group": "screen",
   "keys": "",
   "widget": "MinimapWidget.qml",
-  "about": "A left rail with every workspace and its open windows: click to focus, drag to move, plus to launch an app there.",
-  "version": "0.1.0",
-  "repo": "https://github.com/nightdevil00/aequalyn-plugin-aequalyn-minimap"
+  "about": "A left rail with every workspace and its open windows: click to focus, drag to move, plus to open an app there, × to close. Hyprland and niri.",
+  "version": "0.2.0",
+  "repo": "https://github.com/nightdevil00/aequalyn-plugin-aequalyn-minimap",
+  "worker": "Worker.qml",
+  "needs": {
+    "compositor": "manage",
+    "titles": true
+  }
 }

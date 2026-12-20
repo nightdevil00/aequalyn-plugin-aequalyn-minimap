@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
-import "root:/settings"
 
 // One app's icon, by the app id a niri window carries: the desktop entry's icon
 // when there is one, else the app id itself, else a letter tile.
@@ -17,35 +16,29 @@ Item {
     return String(value || "").toLowerCase().replace(/\.desktop$/, "").replace(/[^a-z0-9]+/g, "");
   }
 
-  // reading rev re-runs this when the apps change, so it never goes stale
+  // Quickshell's own list of installed apps: by id, else by what the app calls itself
+  // (an AppImage's window says EpicGamesLauncher while its entry is aequalyn-appimage-...)
   readonly property var entry: {
-    AppEntries.rev;
-    const direct = AppEntries.lookup(root.appId);
+    if (root.appId === "") return null;
+    const direct = DesktopEntries.byId(root.appId);
     if (direct) return direct;
-    // An AppImage's window says its own name (EpicGamesLauncher) while its entry is
-    // called aequalyn-appimage-epicgameslauncher-x86-64: match them by what they read as.
     const want = root.norm(root.appId);
     if (want.length < 3) return null;
-    const apps = AppEntries.apps || [];
-    for (const app of apps) {
+    for (const app of DesktopEntries.applications.values) {
       if (root.norm(app.id).includes(want)
           || (app.startupClass && root.norm(app.startupClass) === want))
         return app;
     }
-    return null;
+    return DesktopEntries.heuristicLookup(root.appId);
   }
   readonly property string iconName: (root.entry && root.entry.icon) ? root.entry.icon : root.appId
-  // an entry may give the icon as a file, not a theme name (an AppImage's own picture)
-  readonly property string source: root.iconName === "" ? ""
-      : root.iconName.startsWith("/") ? "file://" + root.iconName
-      : String(Quickshell.iconPath(root.iconName, "") || "")
-  readonly property bool missing: source === "" || image.status === Image.Error
+  readonly property bool missing: root.iconName === "" || image.status !== Image.Ready
 
   IconImage {
     id: image
     anchors.centerIn: parent
     implicitSize: root.size
-    source: root.source
+    source: Quickshell.iconPath(root.iconName, true)
     visible: !root.missing
     asynchronous: true
   }
