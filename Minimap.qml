@@ -21,7 +21,7 @@ Scope {
   Component.onDestruction: if (AequalynMinimapHost.svc === root) AequalynMinimapHost.svc = null
 
   // one way to the desktop, shared by every screen's rail
-  MinimapDesk { id: desk }
+  MinimapDesk { id: sharedDesk }
 
   Variants {
     model: root.shown ? Quickshell.screens : []
@@ -29,7 +29,7 @@ Scope {
       required property var modelData
       screen: modelData
       theme: root.theme
-      desk: desk
+      desk: sharedDesk
       collapsed: root.collapsed
       onCollapseToggled: root.collapsed = !root.collapsed
     }
