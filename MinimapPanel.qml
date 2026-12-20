@@ -40,6 +40,8 @@ PanelWindow {
   readonly property int cardPad: 8
   // from this many workspace rows on, the rail takes the whole height
   readonly property int fullHeightAt: 12
+  // the map shows at most this many workspaces (the first ones, in niri's order)
+  readonly property int maxWorkspaces: 10
   readonly property int compactHeaderH: 37
   readonly property int compactIconSize: 28
   readonly property int compactGap: 6
@@ -75,7 +77,7 @@ PanelWindow {
     if (!empty) for (const w of mine) if ((byWs[w.id] || []).length === 0) { empty = w; break; }
     if (empty && shown.indexOf(empty) < 0) shown.push(empty);
     shown.sort((a, b) => Number(a.idx) - Number(b.idx));
-    return shown.map(w => {
+    return shown.slice(0, win.maxWorkspaces).map(w => {
       const list = byWs[w.id] || [];
       const slot = svc.slotNumber ? svc.slotNumber(w) : 0;
       const windows = list.map(x => ({
