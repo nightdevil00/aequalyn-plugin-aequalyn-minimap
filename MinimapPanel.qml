@@ -77,9 +77,10 @@ PanelWindow {
     if (!empty) for (const w of mine) if ((byWs[w.id] || []).length === 0) { empty = w; break; }
     if (empty && shown.indexOf(empty) < 0) shown.push(empty);
     shown.sort((a, b) => Number(a.idx) - Number(b.idx));
-    return shown.slice(0, win.maxWorkspaces).map(w => {
+    // numbered 1..10 in the order they are drawn (as Pond's rows are), so the map
+    // reads cleanly even when niri's own numbers have gaps past the tenth
+    return shown.slice(0, win.maxWorkspaces).map((w, i) => {
       const list = byWs[w.id] || [];
-      const slot = svc.slotNumber ? svc.slotNumber(w) : 0;
       const windows = list.map(x => ({
         id: Number(x.id),
         title: String(x.title || ""),
@@ -91,7 +92,7 @@ PanelWindow {
       return {
         workspaceId: Number(w.id),
         idx: Number(w.idx),
-        number: slot > 0 ? String(slot) : String(w.idx),
+        number: String(i + 1),
         isActive: !!w.is_active,
         isFocused: !!w.is_focused,
         windowCount: windows.length,
