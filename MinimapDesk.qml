@@ -1,4 +1,5 @@
 import QtQuick
+import "."
 import "root:/plugins/kit"
 
 // The minimap's way to the desktop. It never touches the compositor: Aequalyn's watchdog
@@ -15,6 +16,10 @@ Item {
   readonly property bool canPlace: kit.can("place")
 
   KitCompositor { id: kit; pluginId: "aequalyn-minimap" }
+
+  // every screen's rail finds it here, however the shell builds them
+  Component.onCompleted: AequalynMinimapHost.desk = desk
+  Component.onDestruction: if (AequalynMinimapHost.desk === desk) AequalynMinimapHost.desk = null
 
   function focusWorkspace(id) { kit.showWorkspace(id) }
   function focusWindow(id) { kit.focus(String(id)) }

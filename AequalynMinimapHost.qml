@@ -7,6 +7,8 @@ import Quickshell
 // Everything checks for null: the plugin may be off.
 Singleton {
   property var svc: null
+  // the one way to the desktop (MinimapDesk), which every screen's rail reads
+  property var desk: null
   property string barEdge: "top"
   property int barThickness: 0
   property string uiFont: "sans-serif"

@@ -10,7 +10,6 @@ Scope {
   id: root
   required property var screen
   required property var theme
-  required property var desk
   property bool collapsed: false
   signal collapseToggled
   readonly property int panelWidth: 196
@@ -21,7 +20,6 @@ Scope {
     id: rail
     screen: root.screen
     theme: root.theme
-    service: root.desk
     collapsed: root.collapsed
     expandedWidth: root.panelWidth
     collapsedWidth: root.collapsedWidth

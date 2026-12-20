@@ -13,7 +13,8 @@ import "."
 PanelWindow {
   id: win
   required property var theme
-  required property var service
+  // the desktop, as MinimapDesk sees it; null until it is there
+  readonly property var service: AequalynMinimapHost.desk
   property bool collapsed: false
   property int expandedWidth: 196
   property int collapsedWidth: 52
@@ -52,6 +53,7 @@ PanelWindow {
   // that has windows or is active, plus one empty workspace to start in.
   readonly property var rows: {
     const svc = win.service;
+    if (!svc) return [];
     const out = win.outputName;
     const mine = Array.from(svc.workspaces || [])
       .filter(w => !out || w.output === out)
@@ -361,7 +363,7 @@ PanelWindow {
             DragHandler {
               target: null
               // hypr numbers its workspaces itself: there is no order to change there
-              enabled: win.service.canOrder
+              enabled: !!win.service && win.service.canOrder
               acceptedButtons: Qt.LeftButton
               dragThreshold: 6
               onActiveChanged: {
