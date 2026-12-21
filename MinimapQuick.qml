@@ -26,8 +26,13 @@ PopupWindow {
   anchor.edges: side === "bottom" ? Edges.Top : side === "left" ? Edges.Right
               : side === "right" ? Edges.Left : Edges.Bottom
   anchor.gravity: anchor.edges
-  anchor.rect.x: side === "right" ? -8 : side === "left" ? 8 : 0
-  anchor.rect.y: side === "bottom" ? -8 : side === "top" ? 8 : 0
+  // the widget's own rect, 8 px further out on the windows' side: the panel opens
+  // beside the bar, never over it
+  anchor.margins.top: side === "bottom" ? 8 : 0
+  anchor.margins.bottom: side === "top" ? 8 : 0
+  anchor.margins.left: side === "right" ? 8 : 0
+  anchor.margins.right: side === "left" ? 8 : 0
+  anchor.adjustment: PopupAdjustment.Slide
 
   Rectangle {
     anchors.fill: parent
