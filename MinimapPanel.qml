@@ -148,7 +148,10 @@ PanelWindow {
   readonly property int naturalHeight: win.cardPad * 2 + win.headerH + win.columnGap
       + (win.collapsed ? win.collapsedContentHeight : win.expandedContentHeight)
       + (win.collapsed ? 0 : win.footerH + win.columnGap)
-  readonly property int availableHeight: height
+  // the room under (or over) the bar, worked out from the screen: the window
+  // is only as tall as the card, so it cannot measure itself
+  readonly property int availableHeight: Math.max(0, (win.screen ? win.screen.height : 0)
+      - win.margins.top - win.margins.bottom)
   readonly property int cardHeight: win.rows.length >= win.fullHeightAt
       ? win.availableHeight
       : Math.max(win.headerH + win.cardPad * 2 + 8, Math.min(win.availableHeight, win.naturalHeight))
@@ -214,19 +217,21 @@ PanelWindow {
   function openLauncherOn(workspaceId) { win.service.openLauncher(workspaceId); }
 
   // ---- the window --------------------------------------------------------
-  anchors { left: true; top: true; bottom: true }
+  // only as tall as the card, so nothing see-through runs down the screen
+  anchors { left: true; top: true }
   margins {
     top: win.barEdge === "top" ? win.barThickness + win.gap : win.gap
     bottom: win.barEdge === "bottom" ? win.barThickness + win.gap : win.gap
     left: win.barEdge === "left" ? win.barThickness + win.gap : win.gap
   }
   implicitWidth: win.wantedWidth
+  implicitHeight: Math.max(1, win.cardHeight)
   Behavior on implicitWidth { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   exclusiveZone: 0
   WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.namespace: "aequalyn-minimap"
+  WlrLayershell.namespace: "minimap-rail"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   mask: Region { item: card }
 
