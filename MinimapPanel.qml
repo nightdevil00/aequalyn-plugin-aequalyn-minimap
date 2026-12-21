@@ -1,9 +1,7 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
-import "root:/settings"
-import "root:/plugins/compositor"
+import "."
 
 // The rail itself. It never reserves space (MinimapReserve does), so it can sit
 // against the real screen edge while the reserved band stays clear. It hugs its
@@ -15,7 +13,8 @@ import "root:/plugins/compositor"
 PanelWindow {
   id: win
   required property var theme
-  property var service: NiriService
+  // the desktop, as MinimapDesk sees it; null until it is there
+  readonly property var service: AequalynMinimapHost.desk
   property bool collapsed: false
   property int expandedWidth: 196
   property int collapsedWidth: 52
@@ -23,8 +22,10 @@ PanelWindow {
   readonly property int wantedWidth: collapsed ? collapsedWidth : expandedWidth
   signal collapseToggled
 
-  readonly property int barThickness: AequalynSettings.barHeight
-  readonly property string barEdge: AequalynSettings.barPosition
+  readonly property int barThickness: AequalynMinimapHost.barThickness
+  readonly property string barEdge: AequalynMinimapHost.barEdge
+  readonly property string uiFont: AequalynMinimapHost.uiFont
+  readonly property string monoFont: AequalynMinimapHost.monoFont
   readonly property string outputName: screen ? screen.name : ""
 
   // ---- sizes -------------------------------------------------------------
@@ -52,49 +53,48 @@ PanelWindow {
   // that has windows or is active, plus one empty workspace to start in.
   readonly property var rows: {
     const svc = win.service;
+    if (!svc) return [];
     const out = win.outputName;
     const mine = Array.from(svc.workspaces || [])
       .filter(w => !out || w.output === out)
-      .sort((a, b) => Number(a.idx) - Number(b.idx));
+      .sort((a, b) => Number(a.index) - Number(b.index));
     const byWs = {};
     for (const w of Array.from(svc.windows || []))
-      (byWs[w.workspace_id] = byWs[w.workspace_id] || []).push(w);
-    function pos(w) {
-      const p = w.layout && w.layout.pos_in_scrolling_layout;
-      return p && p.length >= 2 ? p : [999, 999];
-    }
+      (byWs[w.workspace] = byWs[w.workspace] || []).push(w);
+    // left to right, then top to bottom, as they are on the screen
+    function pos(w) { return [Number(w.x) || 0, Number(w.y) || 0]; }
     for (const k in byWs) byWs[k].sort((a, b) => {
       const ap = pos(a), bp = pos(b);
-      return ap[0] !== bp[0] ? ap[0] - bp[0] : ap[1] !== bp[1] ? ap[1] - bp[1] : Number(a.id) - Number(b.id);
+      return ap[0] !== bp[0] ? ap[0] - bp[0] : ap[1] !== bp[1] ? ap[1] - bp[1] : String(a.id).localeCompare(String(b.id));
     });
     const shown = [];
     let empty = null;
     for (const w of mine) {
       const list = byWs[w.id] || [];
-      if (list.length > 0 || w.is_active || w.is_focused) shown.push(w);
-      if (list.length === 0 && (w.is_active || w.is_focused)) empty = w;
+      if (list.length > 0 || w.active) shown.push(w);
+      if (list.length === 0 && w.active) empty = w;
     }
     if (!empty) for (const w of mine) if ((byWs[w.id] || []).length === 0) { empty = w; break; }
     if (empty && shown.indexOf(empty) < 0) shown.push(empty);
-    shown.sort((a, b) => Number(a.idx) - Number(b.idx));
+    shown.sort((a, b) => Number(a.index) - Number(b.index));
     // numbered 1..10 in the order they are drawn (as Pond's rows are), so the map
     // reads cleanly even when niri's own numbers have gaps past the tenth
     return shown.slice(0, win.maxWorkspaces).map((w, i) => {
       const list = byWs[w.id] || [];
       const windows = list.map(x => ({
-        id: Number(x.id),
+        id: String(x.id),
         title: String(x.title || ""),
-        appId: String(x.app_id || ""),
-        focused: !!x.is_focused,
-        urgent: !!x.is_urgent,
-        active: w.active_window_id === x.id
+        appId: String(x.app || ""),
+        focused: !!x.focused,
+        urgent: !!x.urgent,
+        active: !!x.focused
       }));
       return {
         workspaceId: Number(w.id),
-        idx: Number(w.idx),
+        idx: Number(w.index),
         number: String(i + 1),
-        isActive: !!w.is_active,
-        isFocused: !!w.is_focused,
+        isActive: !!w.active,
+        isFocused: !!w.active,
         windowCount: windows.length,
         windowsJson: JSON.stringify(windows)
       };
@@ -148,7 +148,10 @@ PanelWindow {
   readonly property int naturalHeight: win.cardPad * 2 + win.headerH + win.columnGap
       + (win.collapsed ? win.collapsedContentHeight : win.expandedContentHeight)
       + (win.collapsed ? 0 : win.footerH + win.columnGap)
-  readonly property int availableHeight: height
+  // the room under (or over) the bar, worked out from the screen: the window
+  // is only as tall as the card, so it cannot measure itself
+  readonly property int availableHeight: Math.max(0, (win.screen ? win.screen.height : 0)
+      - win.margins.top - win.margins.bottom)
   readonly property int cardHeight: win.rows.length >= win.fullHeightAt
       ? win.availableHeight
       : Math.max(win.headerH + win.cardPad * 2 + 8, Math.min(win.availableHeight, win.naturalHeight))
@@ -201,48 +204,34 @@ PanelWindow {
     if (canceled || !target) return;
     if (source.kind === "workspace") {
       if (target.workspaceId === source.workspaceId) return;
-      win.service.rawRequest({ Action: { MoveWorkspaceToIndex: {
-        reference: { Id: source.workspaceId }, index: target.idx } } });
+      win.service.orderWorkspace(source.workspaceId, target.idx);
       return;
     }
     if (source.kind !== "window") return;
     const index = Math.max(0, Math.min(target.windowCount, slot));
     if (target.workspaceId === source.workspaceId && index === source.slot) return;
-    win.service.rawRequest({ Action: { MoveWindowToWorkspace: {
-      window_id: source.windowId, reference: { Id: target.workspaceId }, focus: false } } });
-    win.service.rawRequest({ Action: { FocusWindow: { id: source.windowId } } });
-    win.service.rawRequest({ Action: { MoveColumnToIndex: { index: index + 1 } } });
+    win.service.moveWindow(source.windowId, target.workspaceId, index);
   }
 
   // the plus: go to that workspace, then open Aequalyn's apps menu there
-  function openLauncherOn(workspaceId) {
-    win.service.focusWorkspace(workspaceId);
-    launcherDelay.restart();
-  }
-  Timer {
-    id: launcherDelay
-    interval: 200
-    onTriggered: if (!launcherProc.running) launcherProc.running = true
-  }
-  Process {
-    id: launcherProc
-    command: ["qs", "ipc", "call", "launcher", "toggle"]
-  }
+  function openLauncherOn(workspaceId) { win.service.openLauncher(workspaceId); }
 
   // ---- the window --------------------------------------------------------
-  anchors { left: true; top: true; bottom: true }
+  // only as tall as the card, so nothing see-through runs down the screen
+  anchors { left: true; top: true }
   margins {
     top: win.barEdge === "top" ? win.barThickness + win.gap : win.gap
     bottom: win.barEdge === "bottom" ? win.barThickness + win.gap : win.gap
     left: win.barEdge === "left" ? win.barThickness + win.gap : win.gap
   }
   implicitWidth: win.wantedWidth
+  implicitHeight: Math.max(1, win.cardHeight)
   Behavior on implicitWidth { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   exclusiveZone: 0
   WlrLayershell.layer: WlrLayer.Top
-  WlrLayershell.namespace: "aequalyn-minimap"
+  WlrLayershell.namespace: "minimap-rail"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   mask: Region { item: card }
 
@@ -272,7 +261,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         text: "Windows"
         color: win.theme.textPrimary
-        font.family: AequalynSettings.uiFont
+        font.family: win.uiFont
         font.pixelSize: 12
         font.bold: true
       }
@@ -283,7 +272,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         text: win.outputName
         color: win.theme.textMuted
-        font.family: AequalynSettings.monoFont
+        font.family: win.monoFont
         font.pixelSize: 9
       }
 
@@ -371,13 +360,15 @@ PanelWindow {
               anchors.centerIn: parent
               text: rowItem.number
               color: rowItem.isFocused ? win.theme.bgBase : win.theme.textPrimary
-              font.family: AequalynSettings.monoFont
+              font.family: win.monoFont
               font.pixelSize: 10
             }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.service.focusWorkspace(rowItem.workspaceId) }
             DragHandler {
               target: null
+              // hypr numbers its workspaces itself: there is no order to change there
+              enabled: !!win.service && win.service.canOrder
               acceptedButtons: Qt.LeftButton
               dragThreshold: 6
               onActiveChanged: {
@@ -395,7 +386,7 @@ PanelWindow {
                   ? rowItem.windowCount + (rowItem.windowCount === 1 ? " window" : " windows")
                   : "empty"
             color: win.theme.textMuted
-            font.family: AequalynSettings.uiFont
+            font.family: win.uiFont
             font.pixelSize: 10
           }
         }
@@ -516,7 +507,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 text: compactRow.number
                 color: compactRow.current ? win.theme.bgBase : win.theme.textPrimary
-                font.family: AequalynSettings.monoFont
+                font.family: win.monoFont
                 font.pixelSize: 10
               }
               HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -599,7 +590,7 @@ PanelWindow {
         visible: text !== ""
         color: win.theme.textMuted
         elide: Text.ElideRight
-        font.family: AequalynSettings.uiFont
+        font.family: win.uiFont
         font.pixelSize: 10
       }
     }
@@ -634,7 +625,7 @@ PanelWindow {
         visible: win.dragSource && win.dragSource.kind === "workspace"
         text: win.dragSource && win.dragSource.number !== undefined ? win.dragSource.number : ""
         color: win.theme.textPrimary
-        font.family: AequalynSettings.monoFont
+        font.family: win.monoFont
         font.pixelSize: 11
       }
     }

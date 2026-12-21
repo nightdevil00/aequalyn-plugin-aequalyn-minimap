@@ -1,5 +1,4 @@
 import QtQuick
-import "root:/settings"
 
 // One open window in the minimap: its app's icon, a ring when it has focus,
 // a red ring when it asks for attention, and a dot when it is its
@@ -13,8 +12,8 @@ Item {
   property int rowIndex: -1
   property int slotIndex: -1
   property bool draggable: true
-  signal activated(int windowId)
-  signal closeRequested(int windowId)
+  signal activated(string windowId)
+  signal closeRequested(string windowId)
   signal hoverStarted(string title)
   signal hoverEnded(string title)
   signal dragStarted(var windowData, int rowIndex, int slotIndex, point scenePosition)
@@ -65,12 +64,12 @@ Item {
 
   TapHandler {
     acceptedButtons: Qt.LeftButton
-    onTapped: root.activated(Number(root.windowData.id))
+    onTapped: root.activated(String(root.windowData.id))
   }
 
   TapHandler {
     acceptedButtons: Qt.RightButton
-    onTapped: root.closeRequested(Number(root.windowData.id))
+    onTapped: root.closeRequested(String(root.windowData.id))
   }
 
   DragHandler {

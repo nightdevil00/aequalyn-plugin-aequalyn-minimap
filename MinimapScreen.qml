@@ -1,8 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "root:/settings"
-import "root:/plugins/compositor"
 
 // One screen's minimap: the left rail and the invisible spacer that reserves
 // its width (the compositor only honours an exclusive zone from a
@@ -12,7 +10,6 @@ Scope {
   id: root
   required property var screen
   required property var theme
-  property var service: NiriService
   property bool collapsed: false
   signal collapseToggled
   readonly property int panelWidth: 196
@@ -23,7 +20,6 @@ Scope {
     id: rail
     screen: root.screen
     theme: root.theme
-    service: root.service
     collapsed: root.collapsed
     expandedWidth: root.panelWidth
     collapsedWidth: root.collapsedWidth

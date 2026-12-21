@@ -3,16 +3,16 @@
 // ported to Aequalyn). Click a window to focus it, a workspace number to go
 // there, drag a window onto another workspace to move it, drag a number to
 // reorder workspaces, or press the plus to open Aequalyn's apps menu there.
-// IPC: qs ipc call aequalyn-minimap toggle | open | close | collapse | expand | toggleCollapsed
+// Show or hide it with a right click on its bar mark, or from its quick panel.
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "."
-import "root:/settings"
 
 Scope {
   id: root
-  property var theme: AequalynDefaultTheme {}
+  // the shell sets the theme; these stand in until it does
+  property var theme: ({ bgBase: "#11141a", bgSurface: "#1a1e26", bgSelected: "#262b36", textPrimary: "#e6e9ef",
+                         textMuted: "#8a93a6", accentPrimary: "#7aa2f7", accentRed: "#f7768e" })
   property bool shown: true
   property bool collapsed: false
 
@@ -20,15 +20,8 @@ Scope {
   Component.onCompleted: AequalynMinimapHost.svc = root
   Component.onDestruction: if (AequalynMinimapHost.svc === root) AequalynMinimapHost.svc = null
 
-  IpcHandler {
-    target: "aequalyn-minimap"
-    function toggle(): void { root.shown = !root.shown }
-    function open(): void { root.shown = true }
-    function close(): void { root.shown = false }
-    function collapse(): void { root.collapsed = true }
-    function expand(): void { root.collapsed = false }
-    function toggleCollapsed(): void { root.collapsed = !root.collapsed }
-  }
+  // one way to the desktop, shared by every screen's rail (through AequalynMinimapHost)
+  MinimapDesk {}
 
   Variants {
     model: root.shown ? Quickshell.screens : []

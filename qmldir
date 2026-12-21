@@ -7,3 +7,4 @@ MinimapWidget 1.0 MinimapWidget.qml
 MinimapQuick 1.0 MinimapQuick.qml
 WindowButton 1.0 WindowButton.qml
 AppGlyph 1.0 AppGlyph.qml
+MinimapDesk 1.0 MinimapDesk.qml

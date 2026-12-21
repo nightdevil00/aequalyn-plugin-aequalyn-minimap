@@ -1,14 +1,15 @@
 # Aequalyn Minimap
 
 A rail on the left of the screen with every workspace of that output and the windows in
-them, in niri's order: the Minimap from
+them, in the desktop's order: the Minimap from
 [Pond Interface](https://github.com/bflycomputer/pond-interface), ported to the
 [Aequalyn](https://github.com/Aequalyn/aequalyn) QuickShell desktop.
 
 - Click a window to focus it, a workspace number to go there.
-- Drag a window onto another workspace to move it (the column lands at the slot you
-  dropped it on).
-- Drag a workspace number onto another to reorder the workspaces.
+- Drag a window onto another workspace to move it (on niri, the column lands at the slot
+  you dropped it on).
+- Drag a workspace number onto another to reorder the workspaces (niri; Hyprland numbers
+  its workspaces itself).
 - The **+** beside the windows opens Aequalyn's apps menu on that workspace, so the app
   you pick starts there.
 - Right-click a window to close it; hover it to read its title.
@@ -21,9 +22,10 @@ them, in niri's order: the Minimap from
 
 ## Requirements
 
-- The Aequalyn shell (QuickShell), on niri. It uses the shell's `NiriService`,
-  `AppEntries` and theme.
-- `bubblewrap` is not needed: this plugin runs inside the shell, not in the sandbox.
+- Aequalyn 0.1.3.0 or newer, on **niri** or **Hyprland** (labwc has no way to read its
+  windows: the rail says so and stays empty).
+- At install, the Store asks you to let it see your workspaces and open apps (with their
+  window titles, shown on hover) and manage your windows when you use it.
 
 ## Install
 
@@ -37,22 +39,15 @@ Or by hand: copy this folder to `~/.local/share/aequalyn/plugins/aequalyn-minima
 and add `aequalyn-minimap` to `plugins` in `~/.config/aequalyn/settings.json`, then
 `qs ipc call plugins rescan`.
 
-## Commands
+## How it stays safe
 
-```
-qs ipc call aequalyn-minimap toggle
-qs ipc call aequalyn-minimap open
-qs ipc call aequalyn-minimap close
-qs ipc call aequalyn-minimap collapse
-qs ipc call aequalyn-minimap expand
-qs ipc call aequalyn-minimap toggleCollapsed
-```
+It is a **split** plugin. The rail you see is its display half, checked by the Store to
+only draw; `Worker.qml` is its walled half. It never touches the compositor: it declares
+`"needs": { "compositor": "manage", "titles": true }`, and Aequalyn's watchdog hands it the
+workspaces and windows and carries out its clicks and drops (focus, move, close, reorder,
+the launcher) only right after you use the rail, at most five a second.
 
-## Why it is not a boxed plugin
-
-It is a `screen` plugin: it runs inside the shell, because it drives niri (focusing and
-moving windows and workspaces) and reads its state, which a walled `background` plugin
-cannot reach -- the sandbox has no niri socket.
+Show or hide the rail with a right click on its bar mark, or from its quick panel.
 
 ## Credits
 
