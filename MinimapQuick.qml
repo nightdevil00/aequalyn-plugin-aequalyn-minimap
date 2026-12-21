@@ -26,15 +26,15 @@ PopupWindow {
   anchor.edges: side === "bottom" ? Edges.Top : side === "left" ? Edges.Right
               : side === "right" ? Edges.Left : Edges.Bottom
   anchor.gravity: anchor.edges
-  // the widget's own rect, 15 px further out on the windows' side: the bar is
+  // the widget's own rect, 13 px further out on the windows' side: the bar is
   // thicker than the widget (its shape adds the edge gap around the band), so
   // this clears it and leaves a gap -- as the bar's quick panels do, with a
   // real rect (margins would shrink it, not grow it)
   readonly property bool sideways: side === "left" || side === "right"
-  anchor.rect.x: side === "right" ? -15 : 0
-  anchor.rect.y: side === "bottom" ? -15 : 0
-  anchor.rect.width: anchorItem ? anchorItem.width + (sideways ? 15 : 0) : 0
-  anchor.rect.height: anchorItem ? anchorItem.height + (sideways ? 0 : 15) : 0
+  anchor.rect.x: side === "right" ? -13 : 0
+  anchor.rect.y: side === "bottom" ? -13 : 0
+  anchor.rect.width: anchorItem ? anchorItem.width + (sideways ? 13 : 0) : 0
+  anchor.rect.height: anchorItem ? anchorItem.height + (sideways ? 0 : 13) : 0
   anchor.adjustment: PopupAdjustment.Slide
 
   Rectangle {
