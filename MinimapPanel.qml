@@ -27,6 +27,11 @@ PanelWindow {
   readonly property string uiFont: AequalynMinimapHost.uiFont
   readonly property string monoFont: AequalynMinimapHost.monoFont
   readonly property string outputName: screen ? screen.name : ""
+  readonly property bool deskAvailable: !!win.service && win.service.available
+  // the first look takes a moment: don't say "not supported" before it arrives
+  property bool hadLook: false
+  readonly property bool unsupported: !win.deskAvailable && win.hadLook
+  Timer { interval: 1500; running: !win.deskAvailable; onTriggered: win.hadLook = true }
 
   // ---- sizes -------------------------------------------------------------
   readonly property int iconSize: 32
@@ -47,6 +52,7 @@ PanelWindow {
   readonly property int compactIconSize: 28
   readonly property int compactGap: 6
   readonly property int compactPitch: compactIconSize + compactGap
+  readonly property int unsupportedHeight: 40
 
   // ---- the model ---------------------------------------------------------
   // The Pond minimap's model, in niri's terms: every workspace of this output
@@ -135,11 +141,13 @@ PanelWindow {
     return (active ? win.compactHeaderH : 41) + icons + 4;
   }
   readonly property int expandedContentHeight: {
+    if (!win.deskAvailable) return win.unsupported ? win.unsupportedHeight : 0;
     let h = 0;
     for (let i = 0; i < win.rows.length; i++) h += win.expandedRowHeight(win.rows[i].windowCount) + (i > 0 ? win.rowGap : 0);
     return h;
   }
   readonly property int collapsedContentHeight: {
+    if (!win.deskAvailable) return win.unsupported ? win.unsupportedHeight : 0;
     let h = 0;
     for (let i = 0; i < win.rows.length; i++)
       h += win.collapsedRowHeight(win.rows[i].isActive || win.rows[i].isFocused, win.rows[i].windowCount);
@@ -298,10 +306,25 @@ PanelWindow {
       }
     }
 
+    // ---- not supported on this desktop -----------------------------------
+    Text {
+      visible: win.unsupported
+      x: win.cardPad
+      y: win.cardPad + win.headerH + win.columnGap
+      width: card.width - win.cardPad * 2
+      height: win.unsupportedHeight
+      text: win.collapsed ? "Not supported\nhere" : "This desktop doesn't share its windows"
+      color: win.theme.textMuted
+      font.family: win.uiFont
+      wrapMode: Text.WordWrap
+      verticalAlignment: Text.AlignVCenter
+      font.pixelSize: 10
+    }
+
     // ---- expanded: workspace rows ---------------------------------------
     ListView {
       id: expandedList
-      visible: !win.collapsed
+      visible: !win.collapsed && win.deskAvailable
       x: win.cardPad
       y: win.cardPad + win.headerH + win.columnGap
       width: card.width - win.cardPad * 2
@@ -450,7 +473,7 @@ PanelWindow {
     // ---- collapsed: numbers, windows stacked under the current one ------
     Flickable {
       id: collapsedList
-      visible: win.collapsed
+      visible: win.collapsed && win.deskAvailable
       x: win.cardPad
       y: win.cardPad + win.headerH + win.columnGap
       width: card.width - win.cardPad * 2
