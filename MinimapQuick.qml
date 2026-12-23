@@ -1,5 +1,6 @@
 // The minimap's quick panel, opened from its mark on the bar: turn the rail on
-// or off, and collapse it. A plain popup beside the mark, on the windows' side of the bar.
+// or off, collapse it, and set everything else. Beside the mark, on the windows' side of the
+// bar, in the look of the bar widgets' panels unless the settings say a plain frame.
 import QtQuick
 import Quickshell
 import "."
@@ -11,11 +12,18 @@ PopupWindow {
   property bool open: false
   signal dismissed()
   readonly property var svc: AequalynMinimapHost.svc
-  readonly property var theme: bar.theme
+  readonly property var theme: q.svc ? q.svc.palette : bar.theme
+  readonly property bool settings: !!q.svc && q.svc.page !== ""
+  // what it holds, without its margins and the room the look's ends and shadow take
+  readonly property int innerWidth: q.settings ? 376 : 236
+  readonly property int innerHeight: q.settings ? Math.min(440, q.room) : column.implicitHeight
+  readonly property int room: bar.popupScreen ? bar.popupScreen.height - 140 : 440
+  readonly property int insetX: frame.reach + frame.glow
+  readonly property int insetY: frame.glow
   readonly property string side: bar.position || "top"
 
-  implicitWidth: 260
-  implicitHeight: column.implicitHeight + 24
+  implicitWidth: q.innerWidth + 24 + 2 * q.insetX
+  implicitHeight: q.innerHeight + 24 + 2 * q.insetY
   color: "transparent"
   grabFocus: true
   visible: open
@@ -26,28 +34,41 @@ PopupWindow {
   anchor.edges: side === "bottom" ? Edges.Top : side === "left" ? Edges.Right
               : side === "right" ? Edges.Left : Edges.Bottom
   anchor.gravity: anchor.edges
+  // (the look's shadow already stands that far off, so it counts)
+  readonly property int off: Math.max(0, 13 - q.insetY)
   // the widget's own rect, 13 px further out on the windows' side: the bar is
   // thicker than the widget (its shape adds the edge gap around the band), so
   // this clears it and leaves a gap -- as the bar's quick panels do, with a
   // real rect (margins would shrink it, not grow it)
   readonly property bool sideways: side === "left" || side === "right"
-  anchor.rect.x: side === "right" ? -13 : 0
-  anchor.rect.y: side === "bottom" ? -13 : 0
-  anchor.rect.width: anchorItem ? anchorItem.width + (sideways ? 13 : 0) : 0
-  anchor.rect.height: anchorItem ? anchorItem.height + (sideways ? 0 : 13) : 0
+  anchor.rect.x: side === "right" ? -off : 0
+  anchor.rect.y: side === "bottom" ? -off : 0
+  anchor.rect.width: anchorItem ? anchorItem.width + (sideways ? off : 0) : 0
+  anchor.rect.height: anchorItem ? anchorItem.height + (sideways ? 0 : off) : 0
   anchor.adjustment: PopupAdjustment.Slide
 
-  Rectangle {
+  PanelFrame {
+    id: frame
     anchors.fill: parent
-    radius: 14
-    color: q.theme.bgBase
-    border.width: 1
-    border.color: Qt.alpha(q.theme.textMuted, 0.25)
+    theme: q.theme
+    follow: !q.svc || q.svc.cfg.panelFollowBar
+    look: AequalynMinimapHost.panelLook
+    plainRadius: q.svc ? Math.max(0, q.svc.cfg.cardRadius - 2) : 14
+    plainBorder: !q.svc || q.svc.cfg.cardBorder
+  }
+  Shortcut { sequence: "Escape"; onActivated: q.dismissed() }
+
+  Item {
+    id: inner
+    x: q.insetX + 12
+    y: q.insetY + 12
+    width: q.innerWidth
+    height: q.innerHeight
 
     Column {
       id: column
-      x: 12; y: 12
-      width: parent.width - 24
+      visible: !q.settings
+      width: parent.width
       spacing: 8
 
       Row {
@@ -57,43 +78,38 @@ PopupWindow {
           Text { text: "Window minimap"; color: q.theme.textPrimary; font.family: q.bar.font; font.pixelSize: 12; font.bold: true }
           Text {
             text: !q.svc ? "Not running"
-                : q.svc.shown ? (q.svc.collapsed ? "Collapsed, on the left" : "On the left of the screen")
+                : q.svc.cfg.shown ? (q.svc.cfg.collapsed ? "Collapsed, on the left" : "On the left of the screen")
                 : "Hidden"
             color: q.theme.textMuted; font.family: q.bar.font; font.pixelSize: 10
           }
         }
       }
-
-      Repeater {
-        model: [
-          { title: "Show the rail", on: q.svc ? q.svc.shown : false, key: "shown" },
-          { title: "Collapse it", on: q.svc ? q.svc.collapsed : false, key: "collapsed" }
-        ]
-        delegate: Rectangle {
-          required property var modelData
-          width: column.width
-          height: 36
-          radius: 10
-          color: tileHover.hovered ? q.theme.bgSelected : q.theme.bgSurface
-          Text {
-            anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
-            text: modelData.title; color: q.theme.textPrimary; font.family: q.bar.font; font.pixelSize: 11
-          }
+      Loader {
+        width: column.width
+        active: q.open && !!q.svc
+        sourceComponent: Column {
+          spacing: 8
+          SetToggle { svc: q.svc; key: "shown"; title: "Show the rail" }
+          SetToggle { svc: q.svc; key: "collapsed"; title: "Collapse it" }
           Rectangle {
-            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-            width: 30; height: 16; radius: 8
-            color: modelData.on ? q.theme.accentPrimary : Qt.alpha(q.theme.textMuted, 0.35)
-            Rectangle {
-              width: 12; height: 12; radius: 6; y: 2
-              x: modelData.on ? parent.width - width - 2 : 2
-              color: q.theme.bgBase
-              Behavior on x { NumberAnimation { duration: 120 } }
-            }
+            width: parent.width
+            height: 36
+            radius: 10
+            color: more.hovered ? q.theme.bgSelected : q.theme.bgSurface
+            Accessible.role: Accessible.Button
+            Accessible.name: "Settings"
+            SetLabel { svc: q.svc; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } text: "Settings" }
+            SetLabel { svc: q.svc; quiet: true; font.pixelSize: 15; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: "\u203A" }
+            HoverHandler { id: more; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: q.svc.page = "look" }
           }
-          HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-          TapHandler { onTapped: if (q.svc) q.svc[modelData.key] = !q.svc[modelData.key] }
         }
       }
+    }
+    Loader {
+      anchors.fill: parent
+      active: q.open && q.settings
+      sourceComponent: SettingsPages { svc: q.svc }
     }
   }
 }

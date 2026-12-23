@@ -11,6 +11,8 @@ Singleton {
   property var desk: null
   property string barEdge: "top"
   property int barThickness: 0
+  // the bar widgets' panel look; null from a bar too old to say
+  property var panelLook: null
   property string uiFont: "sans-serif"
   property string monoFont: "monospace"
 }
