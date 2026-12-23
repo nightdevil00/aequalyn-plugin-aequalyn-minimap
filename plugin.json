@@ -7,7 +7,7 @@
   "keys": "",
   "widget": "MinimapWidget.qml",
   "about": "A left rail with every workspace and its open windows: click to focus, drag to move, plus to open an app there, × to close. Hyprland and niri.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repo": "https://github.com/nightdevil00/aequalyn-plugin-aequalyn-minimap",
   "worker": "Worker.qml",
   "needs": {

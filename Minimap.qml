@@ -3,7 +3,7 @@
 // ported to Aequalyn). Click a window to focus it, a workspace number to go
 // there, drag a window onto another workspace to move it, drag a number to
 // reorder workspaces, or press the plus to open Aequalyn's apps menu there.
-// Show or hide it with a right click on its bar mark, or from its quick panel.
+// Its bar mark shows or hides it and opens its panel, which holds the settings.
 import QtQuick
 import Quickshell
 import "."
