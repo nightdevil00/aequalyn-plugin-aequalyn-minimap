@@ -1,7 +1,7 @@
 // node tests/schema.test.js
-const fs = require("fs"), path = require("path"), assert = require("assert");
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const src = fs.readFileSync(path.join(__dirname, "..", "js", "Schema.js"), "utf8").replace(/^\.pragma.*$/m, "");
-const S = new Function(src + "\nreturn { items, clean, resolve, merge, waiting, action, columns };")();
+const S = vm.runInThisContext("(() => {" + src + "\nreturn { items, clean, resolve, merge, waiting, action, columns }; })()");
 
 const d = S.resolve(null);
 for (const k in S.items) {

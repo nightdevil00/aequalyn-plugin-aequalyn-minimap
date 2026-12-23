@@ -7,6 +7,11 @@ MinimapWidget 1.0 MinimapWidget.qml
 MinimapQuick 1.0 MinimapQuick.qml
 WindowButton 1.0 WindowButton.qml
 AppGlyph 1.0 AppGlyph.qml
+SettingsPages 1.0 SettingsPages.qml
+SetLabel 1.0 SetLabel.qml
+SetToggle 1.0 SetToggle.qml
+SetChoice 1.0 SetChoice.qml
+SetAmount 1.0 SetAmount.qml
 PanelFrame 1.0 PanelFrame.qml
 WornBody 1.0 WornBody.qml
 MinimapStore 1.0 MinimapStore.qml
