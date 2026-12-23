@@ -24,7 +24,9 @@ PanelWindow {
   readonly property int collapsedWidth: Math.max(52, win.compactIconSize + 24)
   readonly property int gap: win.cfg.gap
   // the room it asks for at the left edge
-  readonly property int takes: win.wantedWidth + win.gap
+  readonly property int takes: win.edgeGap + frame.glow + win.wantedWidth
+  // the look's shadow stands in the gap, so the card stays where it was
+  readonly property int edgeGap: Math.max(0, win.gap - frame.glow)
   readonly property int wantedWidth: collapsed ? collapsedWidth : expandedWidth
   signal collapseToggled
 
@@ -168,7 +170,7 @@ PanelWindow {
   // the room under (or over) the bar, worked out from the screen: the window
   // is only as tall as the card, so it cannot measure itself
   readonly property int availableHeight: Math.max(0, (win.screen ? win.screen.height : 0)
-      - win.margins.top - win.margins.bottom)
+      - win.margins.top - win.margins.bottom - 2 * (frame.glow + frame.reach))
   readonly property int cardHeight: win.rows.length >= win.fullHeightAt
       ? win.availableHeight
       : Math.max(win.rowsTop + win.cardPad, Math.min(win.availableHeight, win.naturalHeight))
@@ -236,32 +238,52 @@ PanelWindow {
   // only as tall as the card, so nothing see-through runs down the screen
   anchors { left: true; top: true }
   margins {
-    top: win.barEdge === "top" ? win.barThickness + win.gap : win.gap
-    bottom: win.barEdge === "bottom" ? win.barThickness + win.gap : win.gap
-    left: win.barEdge === "left" ? win.barThickness + win.gap : win.gap
+    top: win.barEdge === "top" ? win.barThickness + win.edgeGap : win.edgeGap
+    bottom: win.barEdge === "bottom" ? win.barThickness + win.edgeGap : win.edgeGap
+    left: win.barEdge === "left" ? win.barThickness + win.edgeGap : win.edgeGap
   }
-  implicitWidth: win.wantedWidth
-  implicitHeight: Math.max(1, win.cardHeight)
-  Behavior on implicitWidth { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+  implicitWidth: win.wantedWidth + 2 * frame.glow
+  implicitHeight: Math.max(1, win.cardHeight + 2 * (frame.glow + frame.reach))
+  Behavior on implicitWidth { enabled: !frame.wearing; NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   exclusiveZone: 0
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "minimap-rail"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  mask: Region { item: card }
+  mask: Region { item: solid }
 
-  Rectangle {
-    id: card
-    anchors.top: parent.top
-    anchors.left: parent.left
+  PanelFrame {
+    id: frame
     width: parent.width
+    height: card.height + 2 * (frame.glow + frame.reach)
+    theme: win.theme
+    follow: win.cfg.panelFollowBar
+    look: AequalynMinimapHost.panelLook
+    tall: true
+    plainRadius: win.cfg.cardRadius
+    plainOpacity: win.cfg.cardOpacity / 100
+    plainBorder: win.cfg.cardBorder
+  }
+  // what takes the mouse: the frame without its shadow
+  Item {
+    id: solid
+    x: frame.glow
+    y: frame.glow
+    width: card.width
+    height: card.height + 2 * frame.reach
+  }
+
+  Item {
+    id: card
+    // the rows' own corners go with the frame's
+    readonly property int innerRadius: Math.min(12, Math.round(frame.round * 0.75))
+    x: frame.glow
+    y: frame.glow + frame.reach
+    width: parent.width - 2 * frame.glow
     height: win.cardHeight
-    radius: 16
-    color: Qt.alpha(win.theme.bgBase, 0.92)
-    border.width: 1
-    border.color: Qt.alpha(win.theme.textMuted, 0.25)
-    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    // (a painted frame is painted once, not at every step)
+    Behavior on height { enabled: !frame.wearing; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
     // ---- header ----------------------------------------------------------
     Item {
@@ -365,7 +387,7 @@ PanelWindow {
 
         Rectangle {
           anchors.fill: parent
-          radius: 12
+          radius: card.innerRadius
           color: rowItem.dropTarget ? Qt.alpha(win.theme.accentPrimary, 0.22)
                : rowItem.isFocused ? Qt.alpha(win.theme.accentPrimary, 0.16)
                : rowItem.hovered ? Qt.alpha(win.theme.textPrimary, 0.06) : "transparent"
@@ -523,7 +545,7 @@ PanelWindow {
             Rectangle {
               width: parent.width
               height: Math.max(0, parent.height - 4)
-              radius: 12
+              radius: card.innerRadius
               visible: compactRow.current
               color: Qt.alpha(win.theme.accentPrimary, 0.12)
             }
