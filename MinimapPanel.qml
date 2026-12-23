@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "."
+import "js/Schema.js" as Schema
 
 // The rail itself. It never reserves space (MinimapReserve does), so it can sit
 // against the real screen edge while the reserved band stays clear. It hugs its
@@ -15,10 +16,15 @@ PanelWindow {
   required property var theme
   // the desktop, as MinimapDesk sees it; null until it is there
   readonly property var service: AequalynMinimapHost.desk
-  property bool collapsed: false
-  property int expandedWidth: 196
-  property int collapsedWidth: 52
-  property int gap: 8
+  // the settings (js/Schema.js)
+  required property var cfg
+  readonly property bool collapsed: win.cfg.collapsed
+  readonly property int expandedWidth: win.cfg.railWidth
+  // a strip as wide as its icons need, and never thinner than its numbers want
+  readonly property int collapsedWidth: Math.max(52, win.compactIconSize + 24)
+  readonly property int gap: win.cfg.gap
+  // the room it asks for at the left edge
+  readonly property int takes: win.wantedWidth + win.gap
   readonly property int wantedWidth: collapsed ? collapsedWidth : expandedWidth
   signal collapseToggled
 
@@ -34,22 +40,25 @@ PanelWindow {
   Timer { interval: 1500; running: !win.deskAvailable; onTriggered: win.hadLook = true }
 
   // ---- sizes -------------------------------------------------------------
-  readonly property int iconSize: 32
+  readonly property int iconSize: win.cfg.iconSize
   readonly property int iconGap: 6
-  readonly property int windowColumns: 4
+  readonly property int windowColumns: Schema.columns(win.expandedWidth - 2 * win.cardPad - 2 * win.rowPad, win.iconSize, win.iconGap)
   readonly property int rowPad: 6
   readonly property int rowHeaderH: 18
   readonly property int rowGap: 4
-  readonly property int headerH: 22
-  readonly property int footerH: 14
+  readonly property int headerH: win.cfg.showHeader ? 22 : 0
+  readonly property int footerH: win.cfg.showTitles && !win.collapsed ? 14 : 0
   readonly property int columnGap: 8
+  // where the rows start, and what the footer takes under them
+  readonly property int rowsTop: win.cardPad + (win.headerH > 0 ? win.headerH + win.columnGap : 0)
+  readonly property int footerRoom: win.footerH > 0 ? win.footerH + win.columnGap : 0
   readonly property int cardPad: 8
   // from this many workspace rows on, the rail takes the whole height
   readonly property int fullHeightAt: 12
   // the map shows at most this many workspaces (the first ones, in niri's order)
   readonly property int maxWorkspaces: 10
   readonly property int compactHeaderH: 37
-  readonly property int compactIconSize: 28
+  readonly property int compactIconSize: win.iconSize - 4
   readonly property int compactGap: 6
   readonly property int compactPitch: compactIconSize + compactGap
   readonly property int unsupportedHeight: 40
@@ -131,13 +140,14 @@ PanelWindow {
 
   // ---- geometry ----------------------------------------------------------
   // the plus takes a slot too, so a row that is already full needs one more
-  function windowRows(count) { return Math.max(1, Math.ceil((count + 1) / win.windowColumns)); }
+  readonly property int plusSlots: win.cfg.showPlus ? 1 : 0
+  function windowRows(count) { return Math.max(1, Math.ceil((count + win.plusSlots) / win.windowColumns)); }
   function expandedRowHeight(count) {
     const r = win.windowRows(count);
     return win.rowPad + win.rowHeaderH + 6 + r * win.iconSize + (r - 1) * win.iconGap + win.rowPad;
   }
   function collapsedRowHeight(active, count) {
-    const icons = active ? (count + 1) * win.compactPitch - win.compactGap : 0;
+    const icons = active ? Math.max(0, (count + win.plusSlots) * win.compactPitch - win.compactGap) : 0;
     return (active ? win.compactHeaderH : 41) + icons + 4;
   }
   readonly property int expandedContentHeight: {
@@ -153,18 +163,16 @@ PanelWindow {
       h += win.collapsedRowHeight(win.rows[i].isActive || win.rows[i].isFocused, win.rows[i].windowCount);
     return h;
   }
-  readonly property int naturalHeight: win.cardPad * 2 + win.headerH + win.columnGap
+  readonly property int naturalHeight: win.rowsTop + win.cardPad + win.footerRoom
       + (win.collapsed ? win.collapsedContentHeight : win.expandedContentHeight)
-      + (win.collapsed ? 0 : win.footerH + win.columnGap)
   // the room under (or over) the bar, worked out from the screen: the window
   // is only as tall as the card, so it cannot measure itself
   readonly property int availableHeight: Math.max(0, (win.screen ? win.screen.height : 0)
       - win.margins.top - win.margins.bottom)
   readonly property int cardHeight: win.rows.length >= win.fullHeightAt
       ? win.availableHeight
-      : Math.max(win.headerH + win.cardPad * 2 + 8, Math.min(win.availableHeight, win.naturalHeight))
-  readonly property int contentHeight: Math.max(0, win.cardHeight - win.cardPad * 2 - win.headerH
-      - win.columnGap - (win.collapsed ? 0 : win.footerH + win.columnGap))
+      : Math.max(win.rowsTop + win.cardPad, Math.min(win.availableHeight, win.naturalHeight))
+  readonly property int contentHeight: Math.max(0, win.cardHeight - win.rowsTop - win.cardPad - win.footerRoom)
 
   // ---- dragging ----------------------------------------------------------
   property var dragSource: null
@@ -262,6 +270,7 @@ PanelWindow {
       y: win.cardPad
       width: card.width - win.cardPad * 2
       height: win.headerH
+      visible: win.cfg.showHeader
 
       Text {
         visible: !win.collapsed
@@ -310,7 +319,7 @@ PanelWindow {
     Text {
       visible: win.unsupported
       x: win.cardPad
-      y: win.cardPad + win.headerH + win.columnGap
+      y: win.rowsTop
       width: card.width - win.cardPad * 2
       height: win.unsupportedHeight
       text: win.collapsed ? "Not supported\nhere" : "This desktop doesn't share its windows"
@@ -326,7 +335,7 @@ PanelWindow {
       id: expandedList
       visible: !win.collapsed && win.deskAvailable
       x: win.cardPad
-      y: win.cardPad + win.headerH + win.columnGap
+      y: win.rowsTop
       width: card.width - win.cardPad * 2
       height: win.contentHeight
       spacing: win.rowGap
@@ -404,6 +413,7 @@ PanelWindow {
           }
 
           Text {
+            visible: win.cfg.showCount
             anchors.verticalCenter: parent.verticalCenter
             text: rowItem.windowCount > 0
                   ? rowItem.windowCount + (rowItem.windowCount === 1 ? " window" : " windows")
@@ -447,6 +457,7 @@ PanelWindow {
 
           // the plus opens the apps menu on this workspace, for a new app there
           Item {
+            visible: win.cfg.showPlus
             width: win.iconSize
             height: win.iconSize
 
@@ -475,7 +486,7 @@ PanelWindow {
       id: collapsedList
       visible: win.collapsed && win.deskAvailable
       x: win.cardPad
-      y: win.cardPad + win.headerH + win.columnGap
+      y: win.rowsTop
       width: card.width - win.cardPad * 2
       height: win.contentHeight
       contentWidth: width
@@ -576,7 +587,7 @@ PanelWindow {
               Item {
                 width: win.compactIconSize
                 height: win.compactIconSize
-                visible: compactRow.current
+                visible: compactRow.current && win.cfg.showPlus
                 Rectangle {
                   anchors.fill: parent
                   radius: width / 2
@@ -602,7 +613,7 @@ PanelWindow {
     // ---- footer: the hovered window's title -----------------------------
     Item {
       id: footer
-      visible: !win.collapsed
+      visible: win.footerH > 0
       x: win.cardPad
       y: card.height - win.cardPad - win.footerH
       width: card.width - win.cardPad * 2
@@ -660,7 +671,7 @@ PanelWindow {
     repeat: true
     running: win.dragging && !win.collapsed
     onTriggered: {
-      const top = win.cardPad + win.headerH + win.columnGap;
+      const top = win.rowsTop;
       const bottom = top + expandedList.height;
       if (win.dragPoint.y < top + 24) expandedList.flick(0, 600);
       else if (win.dragPoint.y > bottom - 24) expandedList.flick(0, -600);

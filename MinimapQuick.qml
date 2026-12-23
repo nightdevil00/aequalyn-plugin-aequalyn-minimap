@@ -57,7 +57,7 @@ PopupWindow {
           Text { text: "Window minimap"; color: q.theme.textPrimary; font.family: q.bar.font; font.pixelSize: 12; font.bold: true }
           Text {
             text: !q.svc ? "Not running"
-                : q.svc.shown ? (q.svc.collapsed ? "Collapsed, on the left" : "On the left of the screen")
+                : q.svc.cfg.shown ? (q.svc.cfg.collapsed ? "Collapsed, on the left" : "On the left of the screen")
                 : "Hidden"
             color: q.theme.textMuted; font.family: q.bar.font; font.pixelSize: 10
           }
@@ -66,8 +66,8 @@ PopupWindow {
 
       Repeater {
         model: [
-          { title: "Show the rail", on: q.svc ? q.svc.shown : false, key: "shown" },
-          { title: "Collapse it", on: q.svc ? q.svc.collapsed : false, key: "collapsed" }
+          { title: "Show the rail", on: q.svc ? q.svc.cfg.shown : false, key: "shown" },
+          { title: "Collapse it", on: q.svc ? q.svc.cfg.collapsed : false, key: "collapsed" }
         ]
         delegate: Rectangle {
           required property var modelData
@@ -91,7 +91,7 @@ PopupWindow {
             }
           }
           HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
-          TapHandler { onTapped: if (q.svc) q.svc[modelData.key] = !q.svc[modelData.key] }
+          TapHandler { onTapped: if (q.svc) q.svc.flip(modelData.key) }
         }
       }
     }

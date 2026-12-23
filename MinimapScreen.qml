@@ -10,25 +10,20 @@ Scope {
   id: root
   required property var screen
   required property var theme
-  property bool collapsed: false
+  required property var cfg
   signal collapseToggled
-  readonly property int panelWidth: 196
-  readonly property int collapsedWidth: 52
-  readonly property int gap: 8
 
   MinimapPanel {
     id: rail
     screen: root.screen
     theme: root.theme
-    collapsed: root.collapsed
-    expandedWidth: root.panelWidth
-    collapsedWidth: root.collapsedWidth
-    gap: root.gap
+    cfg: root.cfg
     onCollapseToggled: root.collapseToggled()
   }
 
   MinimapReserve {
     screen: root.screen
-    zone: rail.wantedWidth + root.gap
+    // none: the rail floats over the windows
+    zone: root.cfg.reserve ? rail.takes : 0
   }
 }

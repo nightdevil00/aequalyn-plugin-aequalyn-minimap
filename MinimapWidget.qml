@@ -26,7 +26,7 @@ Rectangle {
     text: "\u{F0C9}"
     font.family: w.bar.iconFont
     font.pixelSize: 14
-    color: w.svc && w.svc.shown ? w.bar.inked(w.ink, w.bar.theme.accentPrimary)
+    color: w.svc && w.svc.cfg.shown ? w.bar.inked(w.ink, w.bar.theme.accentPrimary)
          : w.bar.theme.textMuted
   }
 
@@ -36,7 +36,7 @@ Rectangle {
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     onClicked: mouse => {
       if (mouse.button === Qt.RightButton) {
-        if (w.svc) w.svc.shown = !w.svc.shown;
+        if (w.svc) w.svc.flip("shown");
       } else {
         w.toggleQuick();
       }
